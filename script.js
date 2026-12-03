@@ -92,7 +92,10 @@ function switchToEditMode() {
   editMode.appendChild(nextDayBtn);
   
   editMode.appendChild(document.createElement("br"));
-
+  const savingText = document.createElement("p");
+  savingText.id = "savingTxt";
+  savingText.textContent = "Changes will be saved automatically.";
+  editMode.appendChild(savingText);
   // get current settings
   const latestEntries = JSON.parse(localStorage.getItem('latestEntries')) || [];
   // get current entries for selected date
@@ -162,31 +165,32 @@ function switchToEditMode() {
       inputElement.value = savedEntries[entry.name] ?? "";
     }
 
+    inputElement.onchange = function() {
+      const savingText = document.getElementById("savingTxt");
+      savingText.textContent = "Saving...";
+      const latestEntries = JSON.parse(localStorage.getItem('latestEntries')) || [];
+      const dayEntries = {};
+
+      for (const [entryName, inputElement] of Object.entries(inputsByEntryName)) {
+        const entry = latestEntries.find(item => item.name === entryName);
+        if (!entry) continue;
+
+        if (entry.type === 'boolean') {
+          dayEntries[entryName] = inputElement.checked;
+        } else {
+          dayEntries[entryName] = inputElement.value;
+        }
+      }
+      localStorage.setItem(formatDateKey(selectedDate), JSON.stringify(dayEntries));
+      savingText.textContent = "Saved";
+    }
+
     inputsByEntryName[entry.name] = inputElement;
     editMode.appendChild(inputElement);
 
     editMode.appendChild(document.createElement("br"));
   }
 
-  const saveBtn = document.createElement("button");
-  saveBtn.textContent = "Save";
-  saveBtn.onclick = function() {
-    const dayEntries = {};
-
-    for (const [entryName, inputElement] of Object.entries(inputsByEntryName)) {
-      const entry = latestEntries.find(item => item.name === entryName);
-      if (!entry) continue;
-
-      if (entry.type === 'boolean') {
-        dayEntries[entryName] = inputElement.checked;
-      } else {
-        dayEntries[entryName] = inputElement.value;
-      }
-    }
-
-    localStorage.setItem(formatDateKey(selectedDate), JSON.stringify(dayEntries));
-  }
-  editMode.appendChild(saveBtn);
 
   clearBtn = document.createElement("button");
   clearBtn.textContent = "Clear";
@@ -538,5 +542,4 @@ function clearAllData() {
     switchToEditMode();
   }
 }
-
 switchToEditMode()
